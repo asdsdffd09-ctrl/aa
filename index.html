@@ -1,303 +1,715 @@
+```html
 <!DOCTYPE html>
-<html>
+<html lang="ko">
 <head>
-    <title>Koala Leaf Catch Game</title>
+    <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>포근포근 쓰담쓰담 힐링 게임</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 구글 웹폰트 로드 -->
+    <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
     <style>
-        body { 
-            margin: 0; 
-            display: flex; 
-            flex-direction: column;
-            justify-content: center; 
-            align-items: center; 
-            height: 100vh; 
-            background: #e0e0e0; 
-            font-family: 'Malgun Gothic', sans-serif; 
-            touch-action: manipulation;
+        body {
+            font-family: 'Jua', 'Noto Sans KR', sans-serif;
+            touch-action: none; /* 모바일에서 쓰다듬을 때 화면 스크롤 방지 */
+            user-select: none;
+            -webkit-user-select: none;
             overflow: hidden;
         }
-        .container { position: relative; width: 400px; height: 600px; }
-        canvas { 
-            background: #87CEEB; 
-            border: 4px solid #5d4037; 
-            display: block; 
-            width: 100%;
-            height: 100%;
+
+        /* 배경 부드러운 전환 */
+        .theme-cat {
+            background: linear-gradient(135deg, #FFF5E4 0%, #FFE3E1 100%);
         }
-        
-        .overlay {
+        .theme-dog {
+            background: linear-gradient(135deg, #E8F5E9 0%, #E0F7FA 100%);
+        }
+
+        /* 호흡하는 기본 애니메이션 */
+        @keyframes breathe {
+            0%, 100% { transform: scaleY(1) translateY(0); }
+            50% { transform: scaleY(1.03) translateY(-3px); }
+        }
+        .pet-body {
+            transform-origin: bottom center;
+            animation: breathe 3s ease-in-out infinite;
+            transition: transform 0.2s ease;
+        }
+
+        /* 슬퍼할 때 축 처지는 애니메이션 */
+        @keyframes sadDroop {
+            0%, 100% { transform: scaleY(0.96) translateY(4px); }
+            50% { transform: scaleY(0.94) translateY(6px); }
+        }
+        .pet-sad {
+            animation: sadDroop 4s ease-in-out infinite !important;
+        }
+
+        /* 쓰다듬을 때 기분 좋은 바운스 */
+        @keyframes happyBounce {
+            0%, 100% { transform: scale(1, 1); }
+            50% { transform: scale(1.05, 0.96); }
+        }
+        .pet-happy {
+            animation: happyBounce 0.4s ease-in-out infinite !important;
+        }
+
+        /* 강아지 꼬리 프로펠러 */
+        @keyframes dogTail {
+            0%, 100% { transform: rotate(-10deg); }
+            50% { transform: rotate(18deg); }
+        }
+        .dog-tail {
+            transform-origin: 175px 198px;
+            animation: dogTail 1.5s ease-in-out infinite;
+        }
+        .dog-tail-happy {
+            animation: dogTail 0.25s ease-in-out infinite !important;
+        }
+        .dog-tail-sad {
+            animation: none !important;
+            transform: rotate(28deg);
+            transition: transform 0.5s ease;
+        }
+
+        /* 강아지 귀 고정 회전축 */
+        #dog-ear-l {
+            transform-origin: 78px 92px;
+            transition: transform 0.25s ease;
+        }
+        #dog-ear-r {
+            transform-origin: 182px 92px;
+            transition: transform 0.25s ease;
+        }
+
+        /* 떠오르는 하트 & 반짝이 파티클 */
+        @keyframes floatUp {
+            0% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(0.5) rotate(0deg);
+            }
+            50% {
+                opacity: 0.9;
+                transform: translate(-50%, -120%) scale(1.2) rotate(10deg);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -200%) scale(0.8) rotate(-10deg);
+            }
+        }
+        .particle {
             position: absolute;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0, 0, 0, 0.7);
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            color: white;
-            text-align: center;
-            z-index: 20;
+            pointer-events: none;
+            animation: floatUp 1.2s ease-out forwards;
+            font-size: 24px;
+            z-index: 50;
         }
 
-        #nicknameForm input {
-            padding: 12px;
-            font-size: 18px;
-            border-radius: 8px;
-            border: none;
-            margin-bottom: 20px;
-            width: 200px;
-            text-align: center;
+        /* 커스텀 손바닥 커서 효과 */
+        .pet-area {
+            cursor: grab;
         }
-
-        .main-btn {
-            padding: 15px 30px;
-            font-size: 20px;
-            font-weight: bold;
-            background-color: #2ecc71;
-            color: white;
-            border: none;
-            border-radius: 10px;
-            cursor: pointer;
-            box-shadow: 0 4px #27ae60;
-            transition: 0.2s;
+        .pet-area:active {
+            cursor: grabbing;
         }
-        .main-btn:active {
-            transform: translateY(3px);
-            box-shadow: 0 1px #27ae60;
-        }
-
-        .controls {
-            display: flex;
-            gap: 20px;
-            margin-top: 20px;
-            width: 100%;
-            justify-content: center;
-        }
-        .btn {
-            width: 80px; height: 80px;
-            background: #5d4037;
-            color: white;
-            border: none;
-            border-radius: 50%;
-            font-size: 30px;
-            font-weight: bold;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            user-select: none;
-            cursor: pointer;
-            box-shadow: 0 5px #3e2723;
-        }
-        .btn:active {
-            box-shadow: 0 2px #3e2723;
-            transform: translateY(3px);
-        }
-        
-        h1 { margin-bottom: 10px; font-size: 32px; }
-        p { margin-bottom: 25px; line-height: 1.5; }
-        .hide { display: none !important; }
     </style>
 </head>
-<body>
+<body id="app-body" class="theme-cat min-h-screen flex flex-col items-center justify-between p-4 transition-colors duration-700">
 
-    <div class="container">
-        <canvas id="gameCanvas" width="400" height="600"></canvas>
+    <!-- 상단 헤더 & 버전 선택 탭 -->
+    <header class="w-full max-w-md flex flex-col items-center gap-3 mt-2 z-10">
+        <div class="flex items-center justify-between w-full px-2">
+            <h1 class="text-2xl sm:text-3xl text-gray-800 tracking-wide drop-shadow-sm">포근포근 힐링 타임</h1>
+            <button id="sound-btn" class="bg-white/80 hover:bg-white text-gray-700 p-2.5 rounded-full shadow-md transition active:scale-95" title="소리 켜기/끄기">
+                <span id="sound-icon" class="text-xl">🔊</span>
+            </button>
+        </div>
 
-        <div id="nicknamePage" class="overlay">
-            <h1>🐨 코알라 게임</h1>
-            <p>사용하실 닉네임을 입력해주세요!</p>
-            <div id="nicknameForm">
-                <input type="text" id="nickInput" placeholder="닉네임 (5자 이내)" maxlength="5">
-                <br>
-                <button id="toWelcomeBtn" class="main-btn">입력 완료</button>
+        <!-- 두 가지 버전 전환 버튼 -->
+        <div class="bg-white/70 backdrop-blur-sm p-1.5 rounded-full shadow-inner flex w-full max-w-xs border border-white">
+            <button id="btn-cat" onclick="switchMode('cat')" class="flex-1 py-2.5 px-4 rounded-full text-lg font-bold transition-all duration-300 bg-orange-400 text-white shadow-md flex items-center justify-center gap-2">
+                <span>🐱</span> 고양이 버전
+            </button>
+            <button id="btn-dog" onclick="switchMode('dog')" class="flex-1 py-2.5 px-4 rounded-full text-lg font-bold transition-all duration-300 text-gray-600 hover:text-gray-900 flex items-center justify-center gap-2">
+                <span>🐶</span> 강아지 버전
+            </button>
+        </div>
+    </header>
+
+    <!-- 메인 인터랙션 영역 (캐릭터) -->
+    <main class="relative flex-1 w-full max-w-md flex flex-col items-center justify-center my-2">
+        
+        <!-- 상태 말풍선 -->
+        <div id="speech-bubble" class="mb-4 bg-white/90 px-6 py-2.5 rounded-2xl shadow-md text-gray-700 text-lg sm:text-xl relative transition-all duration-300 transform">
+            <span id="status-text">손가락이나 마우스로 쓰다듬어 주세요 🐾</span>
+            <div class="absolute -bottom-2 left-1/2 transform -translate-x-1/2 w-4 h-4 bg-white/90 rotate-45"></div>
+        </div>
+
+        <!-- 터치/드래그 패드 (캐릭터 SVG 컨테이너) -->
+        <div id="pet-container" class="pet-area relative w-72 h-72 sm:w-80 sm:h-80 flex items-center justify-center rounded-full bg-white/40 shadow-xl border-4 border-white/80 backdrop-blur-xs transition-transform duration-200">
+            
+            <!-- 고양이 SVG 버전 -->
+            <svg id="svg-cat" viewBox="0 0 260 260" class="w-full h-full overflow-visible">
+                <defs>
+                    <linearGradient id="cat-ear-grad" x1="0%" y1="100%" x2="0%" y2="0%">
+                        <stop offset="0%" stop-color="#FFA94D" />
+                        <stop offset="55%" stop-color="#FFB969" />
+                        <stop offset="100%" stop-color="#FFE2B0" />
+                    </linearGradient>
+                </defs>
+
+                <!-- 바닥 그림자 -->
+                <ellipse cx="130" cy="233" rx="64" ry="10" fill="rgba(0,0,0,0.06)" />
+
+                <!-- 몸통 및 머리 그룹 -->
+                <g id="cat-body" class="pet-body">
+                    <!-- 몸통 -->
+                    <path d="M 74 226 C 80 185, 89 170, 96 167 L 164 167 C 171 170, 180 185, 186 226 Q 130 238 74 226 Z" fill="#FFA94D" stroke="#E57C23" stroke-width="2.4" stroke-linejoin="round" />
+                    <!-- 배 무늬 -->
+                    <path d="M 96 229 C 102 198, 158 198, 164 229 Q 130 235 96 229 Z" fill="#FFF0C2" />
+
+                    <!-- 얼굴 & 귀 통합 실루엣 -->
+                    <path d="M 130 80 
+                             C 140 80, 149 83, 155 86 
+                             C 167 74, 182 59, 193 62 
+                             C 203 65, 204 88, 199 113 
+                             C 208 130, 207 163, 184 174 
+                             C 166 182, 94 182, 76 174 
+                             C 53 163, 52 130, 61 113 
+                             C 56 88, 57 65, 67 62 
+                             C 78 59, 93 74, 105 86 
+                             C 111 83, 120 80, 130 80 Z" fill="url(#cat-ear-grad)" stroke="#E57C23" stroke-width="2.4" stroke-linejoin="round" />
+
+                    <!-- 주둥이 -->
+                    <ellipse cx="130" cy="133" rx="20" ry="14" fill="#FFF0C2" />
+
+                    <!-- 볼터치 -->
+                    <g id="cat-blush-group" opacity="0.9" class="transition-opacity duration-300">
+                        <ellipse cx="91" cy="136" rx="9" ry="5.5" fill="#FFA3B1" />
+                        <line x1="87" y1="134" x2="90" y2="138" stroke="#FF708A" stroke-width="1.3" stroke-linecap="round" />
+                        <line x1="91" y1="134" x2="94" y2="138" stroke="#FF708A" stroke-width="1.3" stroke-linecap="round" />
+
+                        <ellipse cx="169" cy="136" rx="9" ry="5.5" fill="#FFA3B1" />
+                        <line x1="166" y1="134" x2="169" y2="138" stroke="#FF708A" stroke-width="1.3" stroke-linecap="round" />
+                        <line x1="170" y1="134" x2="173" y2="138" stroke="#FF708A" stroke-width="1.3" stroke-linecap="round" />
+                    </g>
+
+                    <!-- 1. 평상시 눈 -->
+                    <g id="cat-eyes-normal">
+                        <ellipse cx="99" cy="125" rx="8.2" ry="9.2" fill="#141414" />
+                        <ellipse cx="99" cy="130" rx="4.6" ry="3.2" fill="#14943B" />
+                        <circle cx="95.5" cy="120.5" r="3.1" fill="#FFFFFF" />
+                        <circle cx="102.5" cy="126.5" r="1.4" fill="#FFFFFF" />
+
+                        <ellipse cx="161" cy="125" rx="8.2" ry="9.2" fill="#141414" />
+                        <ellipse cx="161" cy="130" rx="4.6" ry="3.2" fill="#14943B" />
+                        <circle cx="157.5" cy="120.5" r="3.1" fill="#FFFFFF" />
+                        <circle cx="164.5" cy="126.5" r="1.4" fill="#FFFFFF" />
+                    </g>
+
+                    <!-- 2. 쓰다듬을 때 눈 -->
+                    <g id="cat-eyes-happy" class="hidden">
+                        <line x1="90" y1="128" x2="107" y2="125" stroke="#141414" stroke-width="5.2" stroke-linecap="round" />
+                        <line x1="153" y1="125" x2="170" y2="128" stroke="#141414" stroke-width="5.2" stroke-linecap="round" />
+                    </g>
+
+                    <!-- 3. 슬플 때 눈 -->
+                    <g id="cat-eyes-sad" class="hidden">
+                        <line x1="91" y1="116" x2="105" y2="111" stroke="#D96B16" stroke-width="2.5" stroke-linecap="round" />
+                        <line x1="169" y1="116" x2="155" y2="111" stroke="#D96B16" stroke-width="2.5" stroke-linecap="round" />
+                        <ellipse cx="99" cy="126" rx="8" ry="8.5" fill="#141414" />
+                        <ellipse cx="99" cy="130.5" rx="4.4" ry="3" fill="#14943B" />
+                        <circle cx="95.5" cy="122" r="3.2" fill="#FFFFFF" />
+                        <circle cx="102.5" cy="128" r="1.7" fill="#FFFFFF" />
+                        <path d="M 90 132 Q 86 138 90 141 Q 94 138 90 132 Z" fill="#74C0FC" />
+
+                        <ellipse cx="161" cy="126" rx="8" ry="8.5" fill="#141414" />
+                        <ellipse cx="161" cy="130.5" rx="4.4" ry="3" fill="#14943B" />
+                        <circle cx="157.5" cy="122" r="3.2" fill="#FFFFFF" />
+                        <circle cx="164.5" cy="128" r="1.7" fill="#FFFFFF" />
+                        <path d="M 170 132 Q 174 138 170 141 Q 166 138 170 132 Z" fill="#74C0FC" />
+                    </g>
+
+                    <!-- 코 -->
+                    <path d="M 127.5 127 Q 130 126 132.5 127 L 130 130 Z" fill="#FFA3B1" stroke="#141414" stroke-width="1.2" stroke-linejoin="round" />
+                    
+                    <!-- 입 -->
+                    <path id="cat-mouth-normal" d="M 123 134 Q 126.5 136.5 130 133 Q 133.5 136.5 137 134" fill="none" stroke="#141414" stroke-width="2" stroke-linecap="round" />
+                    <path id="cat-mouth-happy" class="hidden" d="M 123 133.5 Q 126.5 136 130 132.5 Q 133.5 136 137 133.5 Q 135 142 130 142 Q 125 142 123 133.5 Z" fill="#FF8FA3" stroke="#141414" stroke-width="1.8" stroke-linejoin="round" />
+                    <path id="cat-mouth-sad" class="hidden" d="M 124 137 Q 130 132.5 136 137" fill="none" stroke="#141414" stroke-width="2" stroke-linecap="round" />
+
+                    <!-- 수염 -->
+                    <g stroke="#E57C23" stroke-width="2" stroke-linecap="round">
+                        <line x1="77" y1="140" x2="90" y2="139.5" />
+                        <line x1="78" y1="146" x2="91" y2="143.5" />
+                        <line x1="83" y1="152" x2="93" y2="147.5" />
+
+                        <line x1="183" y1="140" x2="170" y2="139.5" />
+                        <line x1="182" y1="146" x2="169" y2="143.5" />
+                        <line x1="177" y1="152" x2="167" y2="147.5" />
+                    </g>
+                </g>
+            </svg>
+
+            <!-- 강아지 SVG 버전 -->
+            <svg id="svg-dog" viewBox="0 0 260 260" class="w-full h-full overflow-visible hidden">
+                <!-- 바닥 그림자 -->
+                <ellipse cx="130" cy="233" rx="68" ry="11" fill="rgba(0,0,0,0.06)" />
+
+                <!-- 꼬리 -->
+                <g id="dog-tail" class="dog-tail">
+                    <path d="M 168 202 C 185 190, 195 170, 193 155 C 199 162, 202 170, 201 174 C 207 167, 212 158, 213 152 C 219 175, 212 205, 178 214 Z" fill="#F2D7AE" stroke="#C8A270" stroke-width="3" stroke-linejoin="round" />
+                </g>
+
+                <!-- 몸통 및 머리 그룹 -->
+                <g id="dog-body" class="pet-body">
+                    <!-- 몸통 -->
+                    <path d="M 76 226 C 85 182, 98 166, 108 164 L 152 164 C 162 166, 175 182, 184 226 Q 130 232 76 226 Z" fill="#F2D7AE" stroke="#C8A270" stroke-width="3" stroke-linejoin="round" />
+
+                    <!-- 얼굴 & 양쪽 처진 귀 통합 실루엣 -->
+                    <path d="M 130 62
+                             C 148 62, 161 66, 170 72
+                             C 188 83, 214 114, 218 134
+                             C 221 148, 206 155, 195 147
+                             C 194 156, 190 164, 183 169
+                             C 170 179, 90 179, 77 169
+                             C 70 164, 66 156, 65 147
+                             C 54 155, 39 148, 42 134
+                             C 46 114, 72 83, 90 72
+                             C 99 66, 112 62, 130 62 Z" fill="#F2D7AE" stroke="#C8A270" stroke-width="3" stroke-linejoin="round" />
+
+                    <!-- 귀 안쪽 선 -->
+                    <path id="dog-ear-l" d="M 79 94 C 77 115, 73 136, 65 147" fill="none" stroke="#B58E5B" stroke-width="3.6" stroke-linecap="round" />
+                    <path id="dog-ear-r" d="M 181 94 C 183 115, 187 136, 195 147" fill="none" stroke="#B58E5B" stroke-width="3.6" stroke-linecap="round" />
+
+                    <!-- 목 아래 내민 혀 -->
+                    <g id="dog-tongue-group">
+                        <path d="M 118 176 L 118 183 A 12 11 0 0 0 142 183 L 142 176 Z" fill="#FF7B72" />
+                        <path d="M 130 177 L 130 187" stroke="#E8584F" stroke-width="2" stroke-linecap="round" />
+                    </g>
+
+                    <!-- 볼터치 -->
+                    <ellipse id="dog-blush-l" cx="85" cy="145" rx="10.5" ry="6.2" fill="#FFA8B8" opacity="0.85" class="transition-opacity duration-300" />
+                    <ellipse id="dog-blush-r" cx="175" cy="145" rx="10.5" ry="6.2" fill="#FFA8B8" opacity="0.85" class="transition-opacity duration-300" />
+
+                    <!-- 1. 평상시 눈 -->
+                    <g id="dog-eyes-normal">
+                        <ellipse cx="101" cy="135" rx="7.8" ry="8.8" fill="#141414" />
+                        <circle cx="98" cy="131.5" r="3" fill="#FFFFFF" />
+                        <circle cx="103.5" cy="137" r="1.4" fill="#FFFFFF" />
+                        <ellipse cx="159" cy="135" rx="7.8" ry="8.8" fill="#141414" />
+                        <circle cx="156" cy="131.5" r="3" fill="#FFFFFF" />
+                        <circle cx="161.5" cy="137" r="1.4" fill="#FFFFFF" />
+                    </g>
+
+                    <!-- 2. 쓰다듬을 때 눈 -->
+                    <g id="dog-eyes-happy" class="hidden">
+                        <path d="M 92 139 Q 101 130 110 139" fill="none" stroke="#141414" stroke-width="4.5" stroke-linecap="round" />
+                        <path d="M 150 139 Q 159 130 168 139" fill="none" stroke="#141414" stroke-width="4.5" stroke-linecap="round" />
+                    </g>
+
+                    <!-- 3. 슬플 때 눈 -->
+                    <g id="dog-eyes-sad" class="hidden">
+                        <line x1="92" y1="127" x2="106" y2="122" stroke="#8C6D46" stroke-width="2.8" stroke-linecap="round" />
+                        <line x1="168" y1="127" x2="154" y2="122" stroke="#8C6D46" stroke-width="2.8" stroke-linecap="round" />
+
+                        <ellipse cx="101" cy="137" rx="7" ry="7.5" fill="#141414" />
+                        <circle cx="98.5" cy="134" r="2.6" fill="#FFFFFF" />
+                        <circle cx="103.5" cy="139" r="1.4" fill="#FFFFFF" />
+                        <path d="M 93 142 Q 89 148 93 151 Q 97 148 93 142 Z" fill="#74C0FC" />
+
+                        <ellipse cx="159" cy="137" rx="7" ry="7.5" fill="#141414" />
+                        <circle cx="156.5" cy="134" r="2.6" fill="#FFFFFF" />
+                        <circle cx="161.5" cy="139" r="1.4" fill="#FFFFFF" />
+                        <path d="M 167 142 Q 171 148 167 151 Q 163 148 167 142 Z" fill="#74C0FC" />
+                    </g>
+
+                    <!-- 코 -->
+                    <ellipse cx="130" cy="147" rx="9" ry="5.5" fill="#6E473B" stroke="#141414" stroke-width="3.5" />
+                </g>
+            </svg>
+        </div>
+
+        <!-- 안내 문구 -->
+        <p class="mt-4 text-sm text-gray-500 text-center">머리나 볼을 부드럽게 문질러 보세요!</p>
+    </main>
+
+    <!-- 하단 행복도(친밀도) 게이지 바 -->
+    <footer class="w-full max-w-md bg-white/80 backdrop-blur-md rounded-3xl p-4 shadow-lg border border-white mb-2">
+        <div class="flex justify-between items-center mb-1.5 px-1">
+            <span class="text-gray-700 font-bold flex items-center gap-1.5">
+                <span id="gauge-icon">🧡</span> <span id="pet-name">치즈냥이</span>의 행복 지수
+            </span>
+            <span id="happiness-level" class="text-sm font-bold text-orange-500 bg-orange-100 px-2.5 py-0.5 rounded-full">Lv.1 수줍음</span>
+        </div>
+        
+        <!-- 프로그레스 바 -->
+        <div class="w-full h-5 bg-gray-200/80 rounded-full overflow-hidden p-0.5 shadow-inner">
+            <div id="happiness-bar" class="h-full bg-gradient-to-r from-orange-300 to-orange-500 rounded-full transition-all duration-300 flex items-center justify-end pr-2" style="width: 15%;">
+                <div class="w-2 h-2 bg-white/80 rounded-full"></div>
             </div>
         </div>
+    </footer>
 
-        <div id="welcomePage" class="overlay hide">
-            <h1>환영합니다, <span id="displayNick"></span>님!</h1>
-            <p>
-                <b>초록 잎(🍃)</b>을 먹어 점수를 올리세요.<br>
-                <b>황금 잎(🌟)</b>은 5점이지만 확률이 0.5%입니다!<br>
-                <span style="color: #ffeb3b;">점수가 높아질수록 속도가 기하급수적으로 빨라집니다!</span>
-            </p>
-            <button id="startBtn" class="main-btn">게임 시작하기</button>
-        </div>
+    <script>
+        // 상태 변수 관리
+        let currentMode = 'cat'; // 'cat' 또는 'dog'
+        let isPetting = false;
+        let petTimeout = null;
+        let lastX = 0;
+        let lastY = 0;
+        let particleThrottle = 0;
+        let soundEnabled = true;
 
-        <div id="gameOverPage" class="overlay hide">
-            <h1>GAME OVER</h1>
-            <p id="finalScoreText"></p>
-            <button id="restartBtn" class="main-btn">다시 도전하기</button>
-        </div>
-    </div>
-
-    <div class="controls">
-        <div id="leftBtn" class="btn">◀</div>
-        <div id="rightBtn" class="btn">▶</div>
-    </div>
-
-<script>
-    const canvas = document.getElementById("gameCanvas");
-    const ctx = canvas.getContext("2d");
-    
-    const pages = {
-        nick: document.getElementById("nicknamePage"),
-        welcome: document.getElementById("welcomePage"),
-        gameOver: document.getElementById("gameOverPage")
-    };
-    const nickInput = document.getElementById("nickInput");
-    const displayNick = document.getElementById("displayNick");
-    const finalScoreText = document.getElementById("finalScoreText");
-
-    let score = 0;
-    let nickname = "";
-    let gameOver = false;
-    let gameStarted = false;
-    let items = [];
-
-    const koala = {
-        x: canvas.width / 2 - 25,
-        y: canvas.height - 70,
-        width: 50,
-        height: 50,
-        speed: 8
-    };
-
-    const itemInfo = {
-        leaf: { emoji: '🍃', score: 1, isBad: false },
-        gold_leaf: { emoji: '🌟', score: 5, isBad: false },
-        stone: { emoji: '🪨', score: 0, isBad: true },
-        fire: { emoji: '🔥', score: 0, isBad: true }
-    };
-
-    const keys = {};
-    window.addEventListener("keydown", e => keys[e.code] = true);
-    window.addEventListener("keyup", e => keys[e.code] = false);
-
-    const setupBtn = (btn, key) => {
-        btn.addEventListener("mousedown", () => keys[key] = true);
-        btn.addEventListener("mouseup", () => keys[key] = false);
-        btn.addEventListener("touchstart", (e) => { e.preventDefault(); keys[key] = true; });
-        btn.addEventListener("touchend", (e) => { e.preventDefault(); keys[key] = false; });
-    };
-    setupBtn(document.getElementById("leftBtn"), "ArrowLeft");
-    setupBtn(document.getElementById("rightBtn"), "ArrowRight");
-
-    document.getElementById("toWelcomeBtn").addEventListener("click", () => {
-        const val = nickInput.value.trim();
-        if(!val) { alert("닉네임을 입력해주세요!"); return; }
-        nickname = val;
-        displayNick.innerText = nickname;
-        pages.nick.classList.add("hide");
-        pages.welcome.classList.remove("hide");
-    });
-
-    document.getElementById("startBtn").addEventListener("click", () => {
-        pages.welcome.classList.add("hide");
-        gameStarted = true;
-        requestAnimationFrame(gameLoop);
-    });
-
-    document.getElementById("restartBtn").addEventListener("click", () => {
-        pages.gameOver.classList.add("hide");
-        resetGame();
-    });
-
-    function createItem() {
-        const rand = Math.random();
-        let selected;
-
-        // [확률 조정] 황금 잎(🌟) 확률 0.5% (0.005)
-        if (rand < 0.005) {
-            selected = itemInfo.gold_leaf;
-        } else {
-            const restRand = Math.random();
-            if (restRand < 0.33) selected = itemInfo.leaf;
-            else if (restRand < 0.66) selected = itemInfo.stone;
-            else selected = itemInfo.fire;
-        }
-
-        const baseSpeed = 3 + (score * 0.2); 
-        
-        items.push({
-            x: Math.random() * (canvas.width - 40) + 5,
-            y: -40,
-            width: 35,
-            height: 35,
-            ...selected,
-            speed: baseSpeed + (Math.random() * 1.5)
-        });
-    }
-
-    function resetGame() {
-        score = 0;
-        gameOver = false;
-        items = [];
-        koala.x = canvas.width / 2 - 25;
-        requestAnimationFrame(gameLoop);
-    }
-
-    function update() {
-        if (!gameStarted || gameOver) return;
-
-        if (keys["ArrowLeft"] && koala.x > 0) koala.x -= koala.speed;
-        if (keys["ArrowRight"] && koala.x < canvas.width - koala.width) koala.x += koala.speed;
-
-        const spawnRate = 0.03 + (score / 1500);
-        if (Math.random() < Math.min(spawnRate, 0.12)) createItem();
-
-        for (let i = items.length - 1; i >= 0; i--) {
-            const s = items[i];
-            s.y += s.speed;
-
-            if (s.x < koala.x + koala.width && s.x + s.width > koala.x &&
-                s.y < koala.y + koala.height && s.y + s.height > koala.y) {
-                
-                if (s.isBad) {
-                    gameOver = true;
-                    finalScoreText.innerHTML = `<b>${nickname}</b>님의 최종 점수: <b>${score}</b>`;
-                    pages.gameOver.classList.remove("hide");
-                } else {
-                    score += s.score;
-                    items.splice(i, 1);
-                }
-                continue;
+        // 각 동물별 데이터 저장 (모드를 바꿔도 행복도 유지)
+        const petData = {
+            cat: {
+                name: '치즈냥이',
+                happiness: 25,
+                idleText: '가만히 식빵을 굽고 있어요 🍞',
+                sadText: '너무 오래 안 만져줘서 외롭다냥... 😢',
+                happyTexts: ['그르릉... 기분 최고다냥 💕', '거기야 거기! 계속 쓰다듬어 줘냥~', '골골골... 잠이 솔솔 온다냥 💤', '집사 손길이 제일 따뜻해냥 ✨'],
+                themeClass: 'theme-cat',
+                barGradient: 'from-orange-300 to-orange-500',
+                badgeBg: 'bg-orange-100 text-orange-600',
+                icon: '🧡'
+            },
+            dog: {
+                name: '인절미 댕댕이',
+                happiness: 25,
+                idleText: '당신을 초롱초롱 바라보고 있어요 ✨',
+                sadText: '끼잉... 주인님 언제 쓰다듬어 줄 거예요? 😢',
+                happyTexts: ['헤헤! 너무 좋아요 멍멍! 🐾', '꼬리가 멈추질 않아요!! 💖', '주인님 손길이 세상에서 제일 좋아요!', '행복해서 날아갈 것 같아요 멍! 🌈'],
+                themeClass: 'theme-dog',
+                barGradient: 'from-emerald-300 to-teal-500',
+                badgeBg: 'bg-teal-100 text-teal-600',
+                icon: '💚'
             }
-            if (s.y > canvas.height) items.splice(i, 1);
+        };
+
+        // DOM 요소 참조
+        const appBody = document.getElementById('app-body');
+        const btnCat = document.getElementById('btn-cat');
+        const btnDog = document.getElementById('btn-dog');
+        const svgCat = document.getElementById('svg-cat');
+        const svgDog = document.getElementById('svg-dog');
+        const petContainer = document.getElementById('pet-container');
+        const statusText = document.getElementById('status-text');
+        const speechBubble = document.getElementById('speech-bubble');
+        const happinessBar = document.getElementById('happiness-bar');
+        const happinessLevel = document.getElementById('happiness-level');
+        const petNameEl = document.getElementById('pet-name');
+        const gaugeIcon = document.getElementById('gauge-icon');
+        const soundBtn = document.getElementById('sound-btn');
+        const soundIcon = document.getElementById('sound-icon');
+
+        // Web Audio API (외부 파일 없이 부드러운 힐링 효과음 생성)
+        let audioCtx = null;
+        let lastSoundTime = 0;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
         }
-    }
 
-    function draw() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        function playHappySound() {
+            if (!soundEnabled) return;
+            const now = Date.now();
+            if (now - lastSoundTime < 350) return;
+            lastSoundTime = now;
 
-        ctx.font = "45px Arial";
-        ctx.textAlign = "center";
-        ctx.fillText("🐨", koala.x + 25, koala.y + 42);
+            try {
+                initAudio();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
 
-        items.forEach(s => {
-            ctx.font = "30px Arial";
-            ctx.fillText(s.emoji, s.x + 15, s.y + 25);
+                if (currentMode === 'cat') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(110, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(145, audioCtx.currentTime + 0.25);
+                    gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+                } else {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(440, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(660, audioCtx.currentTime + 0.15);
+                    gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+                }
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.3);
+            } catch (e) {
+                // 오디오 차단 환경 무시
+            }
+        }
+
+        soundBtn.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            soundIcon.textContent = soundEnabled ? '🔊' : '🔇';
+            if (soundEnabled) initAudio();
         });
 
-        ctx.fillStyle = "rgba(0,0,0,0.3)";
-        ctx.fillRect(0, 0, canvas.width, 50);
-        
-        ctx.fillStyle = "white";
-        ctx.font = "bold 18px sans-serif";
-        ctx.textAlign = "left";
-        ctx.fillText(`👤 ${nickname}`, 15, 32);
-        
-        ctx.textAlign = "right";
-        ctx.fillText(`Score: ${score}`, canvas.width - 15, 32);
-    }
+        // 모드 전환 함수
+        function switchMode(mode) {
+            if (currentMode === mode) return;
+            currentMode = mode;
+            stopPetting();
 
-    function gameLoop() {
-        update();
-        draw();
-        if (gameStarted && !gameOver) {
-            requestAnimationFrame(gameLoop);
+            appBody.classList.remove('theme-cat', 'theme-dog');
+            appBody.classList.add(petData[mode].themeClass);
+
+            if (mode === 'cat') {
+                btnCat.className = 'flex-1 py-2.5 px-4 rounded-full text-lg font-bold transition-all duration-300 bg-orange-400 text-white shadow-md flex items-center justify-center gap-2';
+                btnDog.className = 'flex-1 py-2.5 px-4 rounded-full text-lg font-bold transition-all duration-300 text-gray-600 hover:text-gray-900 flex items-center justify-center gap-2';
+                svgCat.classList.remove('hidden');
+                svgDog.classList.add('hidden');
+            } else {
+                btnDog.className = 'flex-1 py-2.5 px-4 rounded-full text-lg font-bold transition-all duration-300 bg-teal-500 text-white shadow-md flex items-center justify-center gap-2';
+                btnCat.className = 'flex-1 py-2.5 px-4 rounded-full text-lg font-bold transition-all duration-300 text-gray-600 hover:text-gray-900 flex items-center justify-center gap-2';
+                svgDog.classList.remove('hidden');
+                svgCat.classList.add('hidden');
+            }
+
+            updatePetExpression();
+            updateGaugeUI();
         }
-    }
 
-    draw();
-</script>
+        // 평상시/슬픔 표정 업데이트
+        function updatePetExpression() {
+            if (isPetting) return;
+            const data = petData[currentMode];
+            const isSad = data.happiness <= 10;
+
+            statusText.textContent = isSad ? data.sadText : data.idleText;
+
+            if (currentMode === 'cat') {
+                const catBody = document.getElementById('cat-body');
+                catBody.classList.remove('pet-happy');
+                document.getElementById('cat-eyes-happy').classList.add('hidden');
+
+                if (isSad) {
+                    catBody.classList.add('pet-sad');
+                    document.getElementById('cat-eyes-normal').classList.add('hidden');
+                    document.getElementById('cat-eyes-sad').classList.remove('hidden');
+                    document.getElementById('cat-mouth-normal').classList.add('hidden');
+                    document.getElementById('cat-mouth-sad').classList.remove('hidden');
+                    document.getElementById('cat-blush-group').style.opacity = '0.35';
+                } else {
+                    catBody.classList.remove('pet-sad');
+                    document.getElementById('cat-eyes-normal').classList.remove('hidden');
+                    document.getElementById('cat-eyes-sad').classList.add('hidden');
+                    document.getElementById('cat-mouth-normal').classList.remove('hidden');
+                    document.getElementById('cat-mouth-happy').classList.add('hidden');
+                    document.getElementById('cat-mouth-sad').classList.add('hidden');
+                    document.getElementById('cat-blush-group').style.opacity = '0.9';
+                }
+            } else {
+                const dogBody = document.getElementById('dog-body');
+                const dogTail = document.getElementById('dog-tail');
+                dogBody.classList.remove('pet-happy');
+                dogTail.classList.remove('dog-tail-happy');
+                document.getElementById('dog-eyes-happy').classList.add('hidden');
+
+                if (isSad) {
+                    dogBody.classList.add('pet-sad');
+                    dogTail.classList.add('dog-tail-sad');
+                    document.getElementById('dog-eyes-normal').classList.add('hidden');
+                    document.getElementById('dog-eyes-sad').classList.remove('hidden');
+                    document.getElementById('dog-tongue-group').classList.add('hidden');
+                    document.getElementById('dog-blush-l').style.opacity = '0.25';
+                    document.getElementById('dog-blush-r').style.opacity = '0.25';
+                    document.getElementById('dog-ear-l').style.transform = 'rotate(-4deg)';
+                    document.getElementById('dog-ear-r').style.transform = 'rotate(4deg)';
+                } else {
+                    dogBody.classList.remove('pet-sad');
+                    dogTail.classList.remove('dog-tail-sad');
+                    document.getElementById('dog-eyes-normal').classList.remove('hidden');
+                    document.getElementById('dog-eyes-sad').classList.add('hidden');
+                    document.getElementById('dog-tongue-group').classList.remove('hidden');
+                    document.getElementById('dog-blush-l').style.opacity = '0.65';
+                    document.getElementById('dog-blush-r').style.opacity = '0.65';
+                    document.getElementById('dog-ear-l').style.transform = 'rotate(0deg)';
+                    document.getElementById('dog-ear-r').style.transform = 'rotate(0deg)';
+                }
+            }
+        }
+
+        // 기분 좋은 모션 활성화
+        function startHappyMotion() {
+            if (!isPetting) {
+                isPetting = true;
+                const data = petData[currentMode];
+                const randomMsg = data.happyTexts[Math.floor(Math.random() * data.happyTexts.length)];
+                statusText.textContent = randomMsg;
+                speechBubble.classList.add('scale-105', 'bg-white');
+
+                if (currentMode === 'cat') {
+                    const catBody = document.getElementById('cat-body');
+                    catBody.classList.remove('pet-sad');
+                    catBody.classList.add('pet-happy');
+                    document.getElementById('cat-eyes-normal').classList.add('hidden');
+                    document.getElementById('cat-eyes-sad').classList.add('hidden');
+                    document.getElementById('cat-eyes-happy').classList.remove('hidden');
+                    document.getElementById('cat-mouth-normal').classList.add('hidden');
+                    document.getElementById('cat-mouth-happy').classList.remove('hidden');
+                    document.getElementById('cat-mouth-sad').classList.add('hidden');
+                    document.getElementById('cat-blush-group').style.opacity = '1';
+                } else {
+                    const dogBody = document.getElementById('dog-body');
+                    const dogTail = document.getElementById('dog-tail');
+                    dogBody.classList.remove('pet-sad');
+                    dogBody.classList.add('pet-happy');
+                    dogTail.classList.remove('dog-tail-sad');
+                    dogTail.classList.add('dog-tail-happy');
+                    document.getElementById('dog-eyes-normal').classList.add('hidden');
+                    document.getElementById('dog-eyes-sad').classList.add('hidden');
+                    document.getElementById('dog-eyes-happy').classList.remove('hidden');
+                    document.getElementById('dog-tongue-group').classList.remove('hidden');
+                    document.getElementById('dog-blush-l').style.opacity = '0.95';
+                    document.getElementById('dog-blush-r').style.opacity = '0.95';
+                    document.getElementById('dog-ear-l').style.transform = 'rotate(5deg)';
+                    document.getElementById('dog-ear-r').style.transform = 'rotate(-5deg)';
+                }
+            }
+
+            clearTimeout(petTimeout);
+            petTimeout = setTimeout(stopPetting, 600);
+        }
+
+        function stopPetting() {
+            isPetting = false;
+            speechBubble.classList.remove('scale-105', 'bg-white');
+            updatePetExpression();
+        }
+
+        // 하트 및 반짝이 이펙트 생성
+        function createHeartParticle(clientX, clientY) {
+            const now = Date.now();
+            if (now - particleThrottle < 90) return;
+            particleThrottle = now;
+
+            const rect = petContainer.getBoundingClientRect();
+            const x = clientX - rect.left;
+            const y = clientY - rect.top;
+
+            const particle = document.createElement('div');
+            particle.className = 'particle';
+            
+            const catIcons = ['🧡', '💛', '✨', '🐾', '💕'];
+            const dogIcons = ['💚', '💙', '✨', '🦴', '💖'];
+            const icons = currentMode === 'cat' ? catIcons : dogIcons;
+            
+            particle.textContent = icons[Math.floor(Math.random() * icons.length)];
+            particle.style.left = `${x}px`;
+            particle.style.top = `${y}px`;
+
+            petContainer.appendChild(particle);
+
+            setTimeout(() => {
+                particle.remove();
+            }, 1200);
+        }
+
+        // 행복도 게이지 상승 및 UI 갱신
+        function increaseHappiness(amount) {
+            const data = petData[currentMode];
+            data.happiness = Math.min(100, data.happiness + amount);
+            updateGaugeUI();
+        }
+
+        // 쓰다듬지 않을 때 행복도 게이지 서서히 감소
+        setInterval(() => {
+            if (!isPetting) {
+                const data = petData[currentMode];
+                if (data.happiness > 0) {
+                    data.happiness = Math.max(0, data.happiness - 0.8);
+                    updateGaugeUI();
+                    updatePetExpression();
+                }
+            }
+        }, 300);
+
+        function updateGaugeUI() {
+            const data = petData[currentMode];
+            const val = Math.floor(data.happiness);
+
+            petNameEl.textContent = data.name;
+            gaugeIcon.textContent = data.icon;
+            happinessBar.style.width = `${Math.max(4, val)}%`;
+            happinessBar.className = `h-full bg-gradient-to-r ${data.barGradient} rounded-full transition-all duration-300 flex items-center justify-end pr-2`;
+
+            let levelText = 'Lv.1 수줍음';
+            if (val <= 10) levelText = 'Lv.0 외로움 😢';
+            else if (val >= 100) levelText = 'MAX 💖 영혼의 단짝';
+            else if (val >= 75) levelText = 'Lv.4 폭풍 애교';
+            else if (val >= 50) levelText = 'Lv.3 기분 최고';
+            else if (val >= 25) levelText = 'Lv.2 친해지는 중';
+
+            happinessLevel.textContent = levelText;
+            happinessLevel.className = `text-sm font-bold px-2.5 py-0.5 rounded-full ${data.badgeBg}`;
+        }
+
+        // 쓰다듬기 동작 처리
+        function handleRub(clientX, clientY) {
+            const dist = Math.hypot(clientX - lastX, clientY - lastY);
+            if (dist > 3) {
+                startHappyMotion();
+                createHeartParticle(clientX, clientY);
+                increaseHappiness(0.35);
+                playHappySound();
+            }
+            lastX = clientX;
+            lastY = clientY;
+        }
+
+        // 마우스 이벤트 리스너
+        let isMouseDown = false;
+        petContainer.addEventListener('mousedown', (e) => {
+            isMouseDown = true;
+            lastX = e.clientX;
+            lastY = e.clientY;
+            startHappyMotion();
+            createHeartParticle(e.clientX, e.clientY);
+            playHappySound();
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isMouseDown) return;
+            handleRub(e.clientX, e.clientY);
+        });
+
+        window.addEventListener('mouseup', () => {
+            isMouseDown = false;
+        });
+
+        // 모바일 터치 이벤트 리스너
+        petContainer.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            lastX = touch.clientX;
+            lastY = touch.clientY;
+            startHappyMotion();
+            createHeartParticle(touch.clientX, touch.clientY);
+            playHappySound();
+        }, { passive: false });
+
+        petContainer.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            handleRub(touch.clientX, touch.clientY);
+        }, { passive: false });
+
+        // 초기 UI 세팅
+        updateGaugeUI();
+    </script>
 </body>
 </html>
+```
